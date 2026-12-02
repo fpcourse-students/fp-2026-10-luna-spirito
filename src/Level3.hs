@@ -41,10 +41,24 @@ import MetaUtils (todo)
 --  (Sum {getSum = 0.125}, [2, 1, 2]),
 --  (Sum {getSum = 0.125}, [2, 2, 1])]
 
+primes :: [Int]
+primes = 2:primesGo [3,5..] where
+  primesGo = \case
+          [] -> []
+          (x:xs) -> x:primesGo (filter (\y -> y `mod` x /= 0) xs)
+
 allOutcomes :: Int -> [(Sum Double, [Int])]
-allOutcomes = todo "allOutcomes"
+allOutcomes k = do
+
+  n <- [1..k]
+  ms <- traverse (\_ -> [1..k]) [1..n]
+  let out = n:ms
+  let sm = sum out
+
+  guard $ sm `elem` takeWhile (<= sm) primes
+  pure (Sum { getSum = (1 / (fromIntegral k ** (fromIntegral n + 1))) }, out)
 
 -- Проверяется только эта функция, остальные вспомогательные.
 -- Если есть идеи получше, можете игнорировать то, что выше.
 probShark :: Int -> Double
-probShark = todo "probShark"
+probShark k = getSum $ foldMap fst $ allOutcomes k
