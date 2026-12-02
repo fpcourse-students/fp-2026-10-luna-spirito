@@ -25,7 +25,14 @@ sugared readRow mark = do
   pure (offset + sum rest)
 
 desugared :: MonadFail m => m [Int] -> m () -> m Int
-desugared = todo "desugared"
+desugared readRow mark =
+  readRow >>= \case
+    [x, y] ->
+      mark >>
+      let offset = x + y in
+      readRow >>= \rest ->
+      pure (offset + sum rest)
+    _ -> fail "Pattern matchin [x, y] <- readRow failed"
 
 
 -- 2.2. Разные операции над компонентами Point.
@@ -35,11 +42,14 @@ desugared = todo "desugared"
 -- sumAndMult (Point 2 3) (Point 5 7) == Point 7 21
 
 isFirstComponent :: Point Bool
-isFirstComponent = todo "isFirstComponent"
+isFirstComponent = Point True False
 
 sumAndMult :: Num a => Point a -> Point a -> Point a
-sumAndMult = todo "sumAndMult"
-
+sumAndMult s1 s2 = do
+  f <- isFirstComponent
+  a <- s1
+  b <- s2
+  pure $ (if f then (+) else (*)) a b
 
 -- 2.3. Пифагоровы тройки.
 -- Сгенерируйте все тройки положительных чисел (c, a, b), где c > a > b
@@ -48,12 +58,17 @@ sumAndMult = todo "sumAndMult"
 -- [(5, 4, 3), (10, 8, 6), (13, 12, 5), (15, 12, 9), (17, 15, 8)]
 
 edges1 :: [(Int, Int, Int)]
-edges1 = todo "edges1"
+edges1 = do
+  c <- [3..]
+  a <- [1..c-1]
+  b <- [1..a-1]
+  guard $ c*c == a*a + b*b
+  pure (c, a, b)
 
 -- Запишите тот же перебор через list comprehension.
 
 edges2 :: [(Int, Int, Int)]
-edges2 = todo "edges2"
+edges2 = [(c, a, b) | c <- [3..], a <- [1..c-1], b <- [1..a-1], c*c == a*a + b*b]
 
 
 -- 2.4. Центр масс.
@@ -80,11 +95,27 @@ data Object = Object
   }
 
 massCenter :: [Object] -> Point3 Int
-massCenter = todo "massCenter"
+massCenter objs =
+  (`div` wsum) <$> foldl' (liftA2 (+)) (Point3 0 0 0) (weightedCoords <$> objs)
+  where
+    wsum = sum $ objMass <$> objs
+    weightedCoords (Object mass p) = (*mass) <$> p
+
+while :: Monad m => m Bool -> m a -> m [a]
+while cond act = do
+  condv <- cond
+  if condv
+    then (:) <$> act <*> while cond act
+    else pure []
 
 centerMain :: MyIO ()
-centerMain = todo "centerMain"
-
+centerMain = do
+  objs <- while (not <$> isEof) $
+    Object
+      <$> readInt
+      <*> (Point3 <$> readInt <*> readInt <*> readInt)
+  let (Point3 x y z) = massCenter objs
+  writeInt x *> writeInt y *> writeInt z
 
 -- 2.5. Три броска кубика.
 -- Честный n-гранный кубик (n >= 2, грани от 1 до n) бросают трижды независимо.
@@ -100,7 +131,14 @@ probability
 probability p outcomes = genericLength (filter p outcomes) / genericLength outcomes
 
 allEvenOutcomes :: Int -> [Int]
-allEvenOutcomes = todo "allEvenOutcomes"
+allEvenOutcomes n = do
+  a <- [1..n]
+  b <- [1..n]
+  c <- [1..n]
+  let s = a+b+c
+  guard $ s `mod` 2 == 0
+  pure s
 
 probSolution :: Int -> Double
-probSolution = todo "probSolution"
+probSolution n =
+  probability (== 14) (allEvenOutcomes n)

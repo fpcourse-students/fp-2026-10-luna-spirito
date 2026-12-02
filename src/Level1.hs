@@ -39,8 +39,10 @@ hasAuth = Set.member
 type UserDb = Map UserId User
 
 bossBoss :: Auth -> UserDb -> UserId -> Maybe User
-bossBoss = todo "bossBoss"
-
+bossBoss auth db uid = do
+  guard $ hasAuth uid auth
+  let getUser = (`Map.lookup` db)
+  getUser uid >>= userBoss >>= getUser >>= userBoss >>= getUser
 
 -- 1.2. Монада Point.
 -- Дана структура данных Point, которая задаёт координату на плоскости.
@@ -60,12 +62,15 @@ bossBoss = todo "bossBoss"
 data Point a = Point a a
   deriving (Show, Eq)
 
-todoImpl ''Functor ''Point
+instance Functor Point where
+  fmap f (Point a b) = Point (f a) (f b)
 
-todoImpl ''Applicative ''Point
+instance Applicative Point where
+  pure x = Point x x
+  Point fa fb <*> Point a b = Point (fa a) (fb b)
 
-todoImpl ''Monad ''Point
-
+instance Monad Point where
+  Point a b >>= f = Point ((\(Point a _) -> a) $ f a) ((\(Point _ b) -> b) $ f b)
 
 -- 1.3. Выразите (>>=) через join и (<$>), а join — через (>>=).
 -- Если известно, что двойное буррито — это буррито и что из начинки буррито X
@@ -74,13 +79,13 @@ todoImpl ''Monad ''Point
 -- Но двойное буррито — это буррито.
 
 bind :: Monad m => m a -> (a -> m b) -> m b
-bind = todo "bind"
+bind a f = join $ f <$> a
 
 -- Обратно: возьмём двойное буррито Z. Его начинка — уже обычное буррито Z.
 -- Как доготовить такую начинку до обычного буррито Z?
 
 join' :: Monad m => m (m a) -> m a
-join' = todo "join'"
+join' x = bind x id
 
 
 -- 1.4. Используя монаду списка, напишите функцию, которая каждое чётное число
@@ -88,4 +93,8 @@ join' = todo "join'"
 -- dubEven [3, 0, -2, 5] == [3, 0, 0, -2, -2, 5]
 
 dubEven :: [Int] -> [Int]
-dubEven = todo "dubEven"
+dubEven xs = do
+  a <- xs
+  if a `mod` 2 == 0
+    then [a, a]
+    else [a]
